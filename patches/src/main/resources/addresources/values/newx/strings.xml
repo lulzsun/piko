@@ -206,6 +206,10 @@
     <string name="piko_newx_inline_download_quality_480p">480p or lower</string>
     <string name="piko_newx_inline_download_quality_360p">360p or lower</string>
     <string name="piko_newx_inline_download_quality_lowest">Lowest bitrate</string>
+    <string name="piko_newx_inline_download_gif_format_title">Save GIFs as</string>
+    <string name="piko_newx_inline_download_gif_format_summary">X stores GIFs as MP4 video. Converting back to GIF happens on your device, takes longer and makes larger files</string>
+    <string name="piko_newx_inline_download_gif_format_mp4">MP4 video (as X serves it)</string>
+    <string name="piko_newx_inline_download_gif_format_gif">Animated GIF (convert)</string>
     <string name="piko_newx_inline_download_conflict_title">When media already exists</string>
     <string name="piko_newx_inline_download_conflict_summary">How re-downloading a post that already has saved media is handled</string>
     <string name="piko_newx_inline_download_conflict_overwrite">Overwrite the existing file</string>
@@ -219,14 +223,22 @@
     <string name="piko_newx_inline_download_images_tree_uri_summary">Folder chosen for downloaded images</string>
     <string name="piko_newx_inline_download_videos_tree_uri_title">Videos download folder</string>
     <string name="piko_newx_inline_download_videos_tree_uri_summary">Folder chosen for downloaded videos</string>
+    <string name="piko_newx_inline_download_gifs_tree_uri_title">GIFs download folder</string>
+    <string name="piko_newx_inline_download_gifs_tree_uri_summary">Folder chosen for downloaded GIFs</string>
     <string name="piko_newx_inline_download_images_display_path_title">Images download folder path</string>
     <string name="piko_newx_inline_download_images_display_path_summary">Human-readable path of the images download folder</string>
     <string name="piko_newx_inline_download_videos_display_path_title">Videos download folder path</string>
     <string name="piko_newx_inline_download_videos_display_path_summary">Human-readable path of the videos download folder</string>
+    <string name="piko_newx_inline_download_gifs_display_path_title">GIFs download folder path</string>
+    <string name="piko_newx_inline_download_gifs_display_path_summary">Human-readable path of the GIFs download folder</string>
 
     <string name="piko_newx_download_options_folders">Folders</string>
     <string name="piko_newx_download_options_folder_images">Images</string>
     <string name="piko_newx_download_options_folder_videos">Videos</string>
+    <string name="piko_newx_download_options_folder_gifs">GIFs</string>
+    <string name="piko_newx_download_options_folder_gifs_default">Saved with your images and videos — tap to choose a separate folder</string>
+    <string name="piko_newx_download_options_folder_gifs_change">Change folder</string>
+    <string name="piko_newx_download_options_folder_gifs_reset">Stop using</string>
     <string name="piko_newx_download_options_folder_not_set">Not set — tap to choose</string>
     <string name="piko_newx_download_options_folder_denied">Tap to give access again</string>
     <string name="piko_newx_download_options_folder_session">Access is not remembered</string>
@@ -249,8 +261,11 @@
     <string name="piko_newx_download_first_run_images">Downloaded images need a folder. Pick one so they are saved where you can find them.</string>
     <string name="piko_newx_download_first_run_videos">Downloaded videos need a folder. Pick one so they are saved where you can find them.</string>
     <string name="piko_newx_download_first_run_both">Images and videos each need a folder before they can be downloaded.</string>
+    <string name="piko_newx_download_first_run_gifs">The GIFs folder can no longer be used. Pick it again, or stop using it in Download options.</string>
+    <string name="piko_newx_download_first_run_several">Some of this media has no usable folder. Pick the folders below before downloading.</string>
     <string name="piko_newx_download_first_run_images_action">Choose images folder</string>
     <string name="piko_newx_download_first_run_videos_action">Choose videos folder</string>
+    <string name="piko_newx_download_first_run_gifs_action">Choose GIFs folder</string>
     <string name="piko_newx_download_first_run_retry">Tap download again once the folder is set.</string>
 
     <string name="piko_newx_inline_actions_title">Inline actions to hide</string>

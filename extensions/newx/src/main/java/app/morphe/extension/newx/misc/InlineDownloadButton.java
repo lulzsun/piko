@@ -23,7 +23,9 @@ import app.morphe.extension.crimera.ui.DialogView;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -209,25 +211,12 @@ public final class InlineDownloadButton {
         }
 
         // Resolve destinations before queueing; never fall back to an app-private folder.
-        NewXDownloadFolders.DestinationState[] destinations = destinations(context, downloads);
-        boolean imagesMissing = needsFolderPrompt(destinations[0]);
-        boolean videosMissing = needsFolderPrompt(destinations[1]);
-        if (imagesMissing || videosMissing) {
-            if (imagesMissing) {
-                NewXDownloadFolders.captureDestination(
-                        context,
-                        NewXDownloadFolders.MediaKind.IMAGES,
-                        "first-run"
-                );
+        Set<NewXDownloadFolders.MediaKind> missing = missingDestinations(context, downloads);
+        if (!missing.isEmpty()) {
+            for (NewXDownloadFolders.MediaKind kind : missing) {
+                NewXDownloadFolders.captureDestination(context, kind, "first-run");
             }
-            if (videosMissing) {
-                NewXDownloadFolders.captureDestination(
-                        context,
-                        NewXDownloadFolders.MediaKind.VIDEOS,
-                        "first-run"
-                );
-            }
-            NewXUtils.runOnUiThread(() -> promptForDestination(context, imagesMissing, videosMissing));
+            NewXUtils.runOnUiThread(() -> promptForDestination(context, missing));
             return;
         }
 
@@ -1105,12 +1094,16 @@ public final class InlineDownloadButton {
     ) {
         if (!NewXUtils.isHttpUrl(download.url)) return EnqueueState.FAILED;
 
+        // X only serves GIFs as MP4. The picker keeps showing that variant; the saved file
+        // becomes a real GIF here when the user asked for one.
+        final String extension = savedExtension(download);
+        final String mimeType = savedMimeType(download);
         final NewXDownloadFolders.MediaKind kind;
         try {
-            kind = NewXDownloadFolders.mediaKindFor(download.mimeType);
+            kind = NewXDownloadFolders.kindFor(mimeType, download.url);
         } catch (IllegalArgumentException exception) {
             NewXLogger.printException(
-                    () -> "Unsupported NewX download media type: " + download.mimeType,
+                    () -> "Unsupported NewX download media type: " + mimeType,
                     exception
             );
             return EnqueueState.FAILED;
@@ -1122,7 +1115,7 @@ public final class InlineDownloadButton {
                 postContext,
                 index,
                 mediaCount,
-                download.extension,
+                extension,
                 download.resolution
         );
         // Only a chooser pick gets the automatic suffix; auto-selected preferences keep the plain
@@ -1151,7 +1144,7 @@ public final class InlineDownloadButton {
                     destinationTree,
                     Collections.emptyList(),
                     resolvedFileName,
-                    download.mimeType,
+                    mimeType,
                     policy,
                     username
             );
@@ -1165,6 +1158,19 @@ public final class InlineDownloadButton {
             NewXDownloadFolders.invalidate(kind);
         }
         return result.state();
+    }
+
+    /** True when this item is an X GIF that will be re-encoded into a real GIF file. */
+    static boolean savesAsGif(DownloadItem download) {
+        return DownloadSettings.saveGifsAsGif() && DownloadRemuxer.isGifSource(download.url);
+    }
+
+    private static String savedExtension(DownloadItem download) {
+        return savesAsGif(download) ? DownloadRemuxer.GIF_EXTENSION : download.extension;
+    }
+
+    private static String savedMimeType(DownloadItem download) {
+        return savesAsGif(download) ? DownloadRemuxer.GIF_MIME_TYPE : download.mimeType;
     }
 
     static String withResolutionSuffix(String fileName, String resolution) {
@@ -1181,8 +1187,7 @@ public final class InlineDownloadButton {
      */
     private static void promptForDestination(
             Context context,
-            boolean imagesMissing,
-            boolean videosMissing
+            Set<NewXDownloadFolders.MediaKind> missing
     ) {
         Activity activity = currentActivity();
         if (activity == null) {
@@ -1190,11 +1195,10 @@ public final class InlineDownloadButton {
             return;
         }
 
-        String requirement = imagesMissing && videosMissing
-                ? "piko_newx_download_first_run_both"
-                : imagesMissing
-                        ? "piko_newx_download_first_run_images"
-                        : "piko_newx_download_first_run_videos";
+        boolean imagesMissing = missing.contains(NewXDownloadFolders.MediaKind.IMAGES);
+        boolean videosMissing = missing.contains(NewXDownloadFolders.MediaKind.VIDEOS);
+        boolean gifsMissing = missing.contains(NewXDownloadFolders.MediaKind.GIFS);
+        String requirement = firstRunRequirement(imagesMissing, videosMissing, gifsMissing);
 
         LinearLayout body = dialogForm(activity);
         TextView retry = SettingsUi.summaryText(activity);
@@ -1223,6 +1227,14 @@ public final class InlineDownloadButton {
                     "piko_newx_download_first_run_videos_action"
             ));
         }
+        if (gifsMissing) {
+            dialog.addButton(pickFolderButton(
+                    activity,
+                    dialog,
+                    NewXDownloadFolders.MediaKind.GIFS,
+                    "piko_newx_download_first_run_gifs_action"
+            ));
+        }
 
         ButtonView cancel = SettingsUi.dialogButton(
                 activity,
@@ -1231,6 +1243,18 @@ public final class InlineDownloadButton {
         cancel.setOnClickListener(ignored -> dialog.dismiss());
         dialog.addButton(cancel);
         dialog.show();
+    }
+
+    static String firstRunRequirement(boolean imagesMissing, boolean videosMissing, boolean gifsMissing) {
+        if (gifsMissing) {
+            return imagesMissing || videosMissing
+                    ? "piko_newx_download_first_run_several"
+                    : "piko_newx_download_first_run_gifs";
+        }
+        if (imagesMissing && videosMissing) return "piko_newx_download_first_run_both";
+        return imagesMissing
+                ? "piko_newx_download_first_run_images"
+                : "piko_newx_download_first_run_videos";
     }
 
     private static ButtonView pickFolderButton(
@@ -1254,40 +1278,24 @@ public final class InlineDownloadButton {
         return form;
     }
 
-    /** Destination state per needed kind, or null when the action needs no media of that kind. */
-    private static NewXDownloadFolders.DestinationState[] destinations(
+    /** The folders this action writes to that are not usable right now. */
+    private static Set<NewXDownloadFolders.MediaKind> missingDestinations(
             Context context,
             List<DownloadItem> downloads
     ) {
-        boolean needsImages = false;
-        boolean needsVideos = false;
+        Set<NewXDownloadFolders.MediaKind> needed = EnumSet.noneOf(NewXDownloadFolders.MediaKind.class);
         for (DownloadItem item : downloads) {
-            NewXDownloadFolders.MediaKind kind;
             try {
-                kind = NewXDownloadFolders.mediaKindFor(item.mimeType);
+                needed.add(NewXDownloadFolders.kindFor(savedMimeType(item), item.url));
             } catch (IllegalArgumentException exception) {
                 // Unsupported media is reported per item; it must not block the whole action.
-                continue;
-            }
-            if (kind == NewXDownloadFolders.MediaKind.VIDEOS) {
-                needsVideos = true;
-            } else {
-                needsImages = true;
             }
         }
-        return new NewXDownloadFolders.DestinationState[] {
-                needsImages
-                        ? NewXDownloadFolders.destinationState(context, NewXDownloadFolders.MediaKind.IMAGES)
-                        : null,
-                needsVideos
-                        ? NewXDownloadFolders.destinationState(context, NewXDownloadFolders.MediaKind.VIDEOS)
-                        : null,
-        };
-    }
-
-    /** True when the action needs this kind but its folder is unusable. */
-    private static boolean needsFolderPrompt(NewXDownloadFolders.DestinationState state) {
-        return state != null && !NewXDownloadFolders.isUsable(state);
+        Set<NewXDownloadFolders.MediaKind> missing = EnumSet.noneOf(NewXDownloadFolders.MediaKind.class);
+        for (NewXDownloadFolders.MediaKind kind : needed) {
+            if (!NewXDownloadFolders.isConfigured(context, kind)) missing.add(kind);
+        }
+        return missing;
     }
 
     /** In-app message plus toast fallback, so outcomes never depend on the host being ready. */

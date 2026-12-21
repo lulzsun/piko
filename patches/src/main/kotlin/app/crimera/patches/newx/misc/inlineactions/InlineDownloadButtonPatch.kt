@@ -226,6 +226,19 @@ val newXInlineDownloadButtonPatch =
                                 choice("lowest", "piko_newx_inline_download_quality_lowest"),
                             ),
                     )
+                    // X only keeps an MP4 transcode of an uploaded GIF, so "gif" re-encodes it on
+                    // the device after the download.
+                    singleChoice(
+                        id = "newx.content.inline_download.gif_format",
+                        strings = settingStrings("piko_newx_inline_download_gif_format"),
+                        order = 380,
+                        defaultValue = "mp4",
+                        options =
+                            listOf(
+                                choice("mp4", "piko_newx_inline_download_gif_format_mp4"),
+                                choice("gif", "piko_newx_inline_download_gif_format_gif"),
+                            ),
+                    )
                     singleChoice(
                         id = "newx.content.inline_download_conflict",
                         strings = settingStrings("piko_newx_inline_download_conflict"),
@@ -272,6 +285,14 @@ val newXInlineDownloadButtonPatch =
                         defaultValue = "",
                         visible = false,
                     )
+                    // Optional: while empty, GIFs follow their file type into the folders above.
+                    input(
+                        id = "newx.content.inline_download.gifs_tree_uri",
+                        strings = settingStrings("piko_newx_inline_download_gifs_tree_uri"),
+                        order = 715,
+                        defaultValue = "",
+                        visible = false,
+                    )
                     input(
                         id = "newx.content.inline_download.images_display_path",
                         strings = settingStrings("piko_newx_inline_download_images_display_path"),
@@ -283,6 +304,13 @@ val newXInlineDownloadButtonPatch =
                         id = "newx.content.inline_download.videos_display_path",
                         strings = settingStrings("piko_newx_inline_download_videos_display_path"),
                         order = 730,
+                        defaultValue = "",
+                        visible = false,
+                    )
+                    input(
+                        id = "newx.content.inline_download.gifs_display_path",
+                        strings = settingStrings("piko_newx_inline_download_gifs_display_path"),
+                        order = 735,
                         defaultValue = "",
                         visible = false,
                     )
