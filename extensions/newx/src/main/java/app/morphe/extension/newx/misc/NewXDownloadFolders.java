@@ -23,6 +23,11 @@ public final class NewXDownloadFolders {
     public enum MediaKind {
         IMAGES,
         VIDEOS,
+        /**
+         * Optional folder for X GIFs, whichever format they are saved in. Only used once the user
+         * picks it; until then GIFs follow their file type into the images or videos folder.
+         */
+        GIFS,
     }
 
     public enum DestinationState {
@@ -46,30 +51,59 @@ public final class NewXDownloadFolders {
         throw new IllegalArgumentException("Unsupported download MIME type: " + mimeType);
     }
 
+    /**
+     * Routes a download to its destination. An X GIF goes to the GIFs folder once the user has
+     * chosen one; everything else, and GIFs without their own folder, follow the MIME type.
+     */
+    public static MediaKind kindFor(String mimeType, @Nullable String sourceUrl) {
+        return kindFor(mimeType, sourceUrl, hasGifsFolder());
+    }
+
+    static MediaKind kindFor(String mimeType, @Nullable String sourceUrl, boolean gifsFolderChosen) {
+        // Resolve the MIME type first so unsupported media still fails closed.
+        MediaKind byType = mediaKindFor(mimeType);
+        return gifsFolderChosen && DownloadRemuxer.isGifSource(sourceUrl) ? MediaKind.GIFS : byType;
+    }
+
+    /** True once a separate GIFs folder is stored, even if its grant has since been lost. */
+    public static boolean hasGifsFolder() {
+        return !DownloadSettings.gifsTreeUri().isEmpty();
+    }
+
     @Nullable
     public static Uri treeUri(MediaKind kind) {
-        String value = kind == MediaKind.VIDEOS
-                ? DownloadSettings.videosTreeUri()
-                : DownloadSettings.imagesTreeUri();
+        String value = switch (kind) {
+            case IMAGES -> DownloadSettings.imagesTreeUri();
+            case VIDEOS -> DownloadSettings.videosTreeUri();
+            case GIFS -> DownloadSettings.gifsTreeUri();
+        };
         return value.isEmpty() ? null : Uri.parse(value);
     }
 
     @Nullable
     public static String displayPath(MediaKind kind) {
-        String value = kind == MediaKind.VIDEOS
-                ? DownloadSettings.videosDisplayPath()
-                : DownloadSettings.imagesDisplayPath();
+        String value = switch (kind) {
+            case IMAGES -> DownloadSettings.imagesDisplayPath();
+            case VIDEOS -> DownloadSettings.videosDisplayPath();
+            case GIFS -> DownloadSettings.gifsDisplayPath();
+        };
         return value.isEmpty() ? null : value;
     }
 
     static String treeSettingId(MediaKind kind) {
-        return kind == MediaKind.VIDEOS ? DownloadSettings.VIDEOS_TREE_URI : DownloadSettings.IMAGES_TREE_URI;
+        return switch (kind) {
+            case IMAGES -> DownloadSettings.IMAGES_TREE_URI;
+            case VIDEOS -> DownloadSettings.VIDEOS_TREE_URI;
+            case GIFS -> DownloadSettings.GIFS_TREE_URI;
+        };
     }
 
     static String displayPathSettingId(MediaKind kind) {
-        return kind == MediaKind.VIDEOS
-                ? DownloadSettings.VIDEOS_DISPLAY_PATH
-                : DownloadSettings.IMAGES_DISPLAY_PATH;
+        return switch (kind) {
+            case IMAGES -> DownloadSettings.IMAGES_DISPLAY_PATH;
+            case VIDEOS -> DownloadSettings.VIDEOS_DISPLAY_PATH;
+            case GIFS -> DownloadSettings.GIFS_DISPLAY_PATH;
+        };
     }
 
     public static boolean isUsable(@Nullable DestinationState state) {
@@ -106,7 +140,10 @@ public final class NewXDownloadFolders {
         return DestinationCheck.hasLiveTreeAccess(resolver, tree);
     }
 
-    /** Drops an unwritable folder so the next tap re-prompts instead of failing the same way. */
+    /**
+     * Drops an unwritable folder so the next tap re-prompts instead of failing the same way.
+     * For the optional GIFs folder this returns GIFs to the images and videos folders.
+     */
     public static void invalidate(MediaKind kind) {
         try {
             DownloadSettings.setString(treeSettingId(kind), "");

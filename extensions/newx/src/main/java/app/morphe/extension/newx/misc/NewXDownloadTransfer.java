@@ -11,7 +11,7 @@ import app.morphe.extension.crimera.downloader.engine.TransferOutcome;
 import app.morphe.extension.crimera.downloader.engine.TransferRunner;
 import app.morphe.extension.crimera.downloader.model.DownloadRequest;
 
-/** Keeps GIF normalization inside the transfer's completion and cancellation boundary. */
+/** Keeps GIF normalization and conversion inside the transfer's completion and cancellation boundary. */
 final class NewXDownloadTransfer implements TransferRunner {
     interface GifProcessor {
         TransferOutcome process(Reservation reservation, BooleanSupplier cancelled);
@@ -37,7 +37,7 @@ final class NewXDownloadTransfer implements TransferRunner {
             }
             if (state.cancelled) return TransferOutcome.cancelled();
             if (outcome == null || outcome.kind() != TransferOutcome.Kind.SAVED) return outcome;
-            if (!DownloadRemuxer.isGifMp4(request.url(), reservation.fileName(), reservation.mimeType())) {
+            if (!DownloadRemuxer.needsProcessing(request.url(), reservation.fileName(), reservation.mimeType())) {
                 return outcome;
             }
             TransferOutcome processed = processor.process(reservation, () -> state.cancelled);

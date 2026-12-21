@@ -41,6 +41,7 @@ import app.morphe.extension.shared.Utils;
 public final class DownloadOptionsFragment extends CustomScreenFragment {
     private ListItem imagesRow;
     private ListItem videosRow;
+    private ListItem gifsRow;
     private ListItem filenameRow;
     private Theme.SettingsSnapshot themeSettings;
 
@@ -80,6 +81,14 @@ public final class DownloadOptionsFragment extends CustomScreenFragment {
         );
         content.addView(videosRow, rowParams());
 
+        gifsRow = optionRow(
+                context,
+                StringRef.str("piko_newx_download_options_folder_gifs"),
+                IconView.IconType.GIF,
+                view -> openGifsFolder()
+        );
+        content.addView(gifsRow, rowParams());
+
         filenameRow = optionRow(
                 context,
                 StringRef.str("piko_newx_download_filename_title"),
@@ -117,6 +126,12 @@ public final class DownloadOptionsFragment extends CustomScreenFragment {
             videosRow.setSubtitle(folderSubtitle(videosRow.getContext(),
                     NewXDownloadFolders.MediaKind.VIDEOS));
         }
+        if (gifsRow != null) {
+            // Unlike images and videos this folder is optional, so "not set" names the fallback.
+            gifsRow.setSubtitle(NewXDownloadFolders.hasGifsFolder()
+                    ? folderSubtitle(gifsRow.getContext(), NewXDownloadFolders.MediaKind.GIFS)
+                    : StringRef.str("piko_newx_download_options_folder_gifs_default"));
+        }
         if (filenameRow != null) {
             filenameRow.setSubtitle(DownloadFileName.preview(DownloadSettings.filenameTemplate()));
         }
@@ -151,6 +166,42 @@ public final class DownloadOptionsFragment extends CustomScreenFragment {
         if (activity == null) return;
 
         NewXDownloadFolders.choose(activity, kind);
+    }
+
+    /** Picks the GIFs folder, or offers to drop it again once one is set. */
+    private void openGifsFolder() {
+        Activity activity = getActivity();
+        if (activity == null) return;
+        if (!NewXDownloadFolders.hasGifsFolder()) {
+            NewXDownloadFolders.choose(activity, NewXDownloadFolders.MediaKind.GIFS);
+            return;
+        }
+
+        DialogView dialog = new DialogView(activity)
+                .setTitle(StringRef.str("piko_newx_download_options_folder_gifs"))
+                .setSubtitle(folderSubtitle(activity, NewXDownloadFolders.MediaKind.GIFS));
+        dialog.getDialog().setCanceledOnTouchOutside(true);
+
+        ButtonView reset = SettingsUi.dialogButton(
+                activity,
+                StringRef.str("piko_newx_download_options_folder_gifs_reset")
+        );
+        reset.setOnClickListener(ignored -> {
+            NewXDownloadFolders.invalidate(NewXDownloadFolders.MediaKind.GIFS);
+            dialog.dismiss();
+            refresh();
+        });
+
+        ButtonView change = SettingsUi.dialogButton(
+                activity,
+                StringRef.str("piko_newx_download_options_folder_gifs_change")
+        );
+        change.setOnClickListener(ignored -> {
+            dialog.dismiss();
+            NewXDownloadFolders.choose(activity, NewXDownloadFolders.MediaKind.GIFS);
+        });
+
+        dialog.addButton(reset).addButton(change).show();
     }
 
     private void showFilenameEditor() {

@@ -162,7 +162,8 @@ public final class NewXDownloader {
                 DownloadRequest request = engine.requestFor(event.id());
                 if (request != null) {
                     try {
-                        NewXDownloadFolders.MediaKind kind = NewXDownloadFolders.mediaKindFor(request.mimeType());
+                        NewXDownloadFolders.MediaKind kind =
+                                NewXDownloadFolders.kindFor(request.mimeType(), request.url());
                         NewXDownloadFolders.captureDestination(context, kind, "transfer/folder-lost");
                         NewXDownloadFolders.invalidate(kind);
                     } catch (RuntimeException e) {

@@ -88,9 +88,13 @@ public final class NativeDownloadRouter {
         Context context = Utils.getContext();
         if (context == null) return false;
 
+        // The app hands over the MP4 it would have saved; a GIF the user wants as a real GIF
+        // is reserved as one and re-encoded after the transfer.
+        final boolean toGif = DownloadSettings.saveGifsAsGif() && DownloadRemuxer.isGifSource(url);
+        final String savedMimeType = toGif ? DownloadRemuxer.GIF_MIME_TYPE : mimeType;
         final NewXDownloadFolders.MediaKind kind;
         try {
-            kind = NewXDownloadFolders.mediaKindFor(mimeType);
+            kind = NewXDownloadFolders.kindFor(savedMimeType, url);
         } catch (IllegalArgumentException exception) {
             return false;
         }
@@ -122,13 +126,13 @@ public final class NativeDownloadRouter {
                 postContext,
                 index,
                 mediaCount,
-                extensionFor(mimeType, url)
+                toGif ? DownloadRemuxer.GIF_EXTENSION : extensionFor(mimeType, url)
         );
 
         Context applicationContext = context.getApplicationContext();
         Context safeContext = applicationContext != null ? applicationContext : context;
         ENQUEUE_EXECUTOR.execute(() ->
-                enqueue(safeContext, kind, fileName, url, mimeType, username));
+                enqueue(safeContext, kind, fileName, url, savedMimeType, username));
         return true;
     }
 
